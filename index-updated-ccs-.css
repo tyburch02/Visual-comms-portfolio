@@ -17,7 +17,11 @@ p {
     font-size: 10;
     font-style: 
 }
-
+h3 {
+    color: 
+    text-align: center;
+    font-size: 10px;
+}
 a {
     color: blue;
     text-decoration:underline;
