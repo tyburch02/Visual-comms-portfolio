@@ -8,15 +8,17 @@ body {
 
 h1 {
     color: white;
+    font-weight:bolder;
+    text-align: center;
     font-size: 32px;
 }
 
 p {
     font-size: 1;
-    font-style: normal;
+    font-style: 
 }
 
 a {
     color: blue;
-    text-decoration: none;
+    text-decoration:underline;
 }
