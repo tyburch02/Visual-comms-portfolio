@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Escape the Maze</title>
+<meta name="search" content="Escape the Maze is a short interactive horror story game. You play a student kidnapped by a stalker and make three choices to survive a maze. It looks like a dark, flashlight-lit text adventure, similar to a choose-your-own-adventure book.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#efe9dc; --panel:#fbf7ee; --ink:#1d1a16; --muted:#6b645a;
+  --duck:#f2c200; --skull:#7a3fa0; --bad:#b3261e; --good:#2c7a4b; --line:#cfc6b4;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14110f; --panel:#1f1a17; --ink:#f1ebe0; --muted:#a39a8c;
+    --duck:#ffd633; --skull:#c08be6; --bad:#ff7a70; --good:#6fd39a; --line:#3a322c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14110f; --panel:#1f1a17; --ink:#f1ebe0; --muted:#a39a8c;
+  --duck:#ffd633; --skull:#c08be6; --bad:#ff7a70; --good:#6fd39a; --line:#3a322c;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.6;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:32px 20px 56px}
+h1{font-family:"Trebuchet MS",Verdana,sans-serif;font-size:2rem;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 24px;font-size:.95rem}
+.track{display:flex;gap:6px;margin-bottom:20px}
+.track span{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.track span.on{background:var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px 22px;border-left:8px solid var(--line)}
+.card.yellow{border-left-color:var(--duck)}
+.card.black{border-left-color:var(--skull)}
+.card.win{border-left-color:var(--good)}
+.card.lose{border-left-color:var(--bad)}
+.card h2{font-family:"Trebuchet MS",Verdana,sans-serif;font-size:1.15rem;margin:0 0 10px}
+.card p{margin:0 0 12px;max-width:62ch}
+.choices{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+button{font:inherit;font-family:"Trebuchet MS",Verdana,sans-serif;font-weight:700;cursor:pointer;border:2px solid var(--ink);background:transparent;color:var(--ink);padding:12px 18px;border-radius:6px;flex:1 1 140px;transition:transform .12s}
+button:hover{transform:translateY(-2px)}
+button:focus-visible{outline:3px solid var(--skull);outline-offset:2px}
+a.home{font-family:"Trebuchet MS",Verdana,sans-serif;font-weight:700;text-align:center;text-decoration:none;color:var(--ink);border:2px solid var(--ink);padding:12px 18px;border-radius:6px;flex:1 1 140px;transition:transform .12s}
+a.home:hover{transform:translateY(-2px)}
+a.home:focus-visible{outline:3px solid var(--skull);outline-offset:2px}
+button.a{background:var(--skull);border-color:var(--skull);color:#fff}
+button.b{background:var(--duck);border-color:var(--duck);color:#1d1a16}
+.inv{margin-top:16px;font-size:.9rem;color:var(--muted);min-height:1.4em}
+.result{font-size:1.4rem;font-family:"Trebuchet MS",Verdana,sans-serif;font-weight:700}
+@media (prefers-reduced-motion:reduce){button{transition:none}button:hover{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Escape the Maze</h1>
+  <p class="sub">You’re a student. A stalker has locked you in a maze full of traps. Choose carefully.</p>
+  <div class="track" id="track" aria-hidden="true"><span></span><span></span><span></span></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <div class="inv" id="inv"></div>
+</main>
+<script>
+var S = {
+  start: {
+    step:0, title:"The first room",
+    text:["You come across two doors. One is yellow with ducks, and the other is black with a skull on it.","To leave the first room, you must pick a door."],
+    choices:[{t:"Black door",c:"a",go:"garden"},{t:"Yellow door",c:"b",go:"ducks"}]
+  },
+  garden: {
+    step:1, tone:"black", title:"The garden", item:"shovel",
+    text:["The black door leads to a beautiful indoor garden full of flowers, statues and water fountains.","You can equip yourself with a shovel and other gardening tools. You take them."],
+    choices:[{t:"Keep walking",c:"a",go:"hall"}]
+  },
+  ducks: {
+    step:1, tone:"yellow", title:"The duck room",
+    text:["The yellow door opens onto a white, empty room with yellow rubber ducks lying around.","Step carefully. The ducks are bombs, and one will blow up and kill you if it senses you. You pick a path between them and make it across."],
+    choices:[{t:"Keep walking",c:"b",go:"hall"}]
+  },
+  hall: {
+    step:2, title:"The hallway",
+    text:["You come to a hallway that splits left and right. On the right, it is dimly lit, with soft piano music playing. On the left, it is brightly lit.","Which direction do you choose?"],
+    choices:[{t:"Left",c:"a",go:"left"},{t:"Right",c:"b",go:"right"}]
+  },
+  left: {
+    step:2, title:"The bright way",
+    text:["This direction leads you further into the maze, until you stop where the music is coming from. It reveals a hidden pathway."],
+    choices:[{t:"Follow the pathway",c:"a",go:"exit"}]
+  },
+  right: {
+    step:2, title:"The music",
+    text:["The dim hallway and the piano lead you closer to the exit."],
+    choices:[{t:"Keep going",c:"b",go:"exit"}]
+  },
+  exit: {
+    step:3, title:"The exit",
+    text:["As you finally near the exit, you hear the stalker’s footsteps and whistling.","You notice a code is needed to unlock the door. You don’t have much time. Do you…"],
+    choices:[{t:"Hide",c:"a",go:"hide"},{t:"Attack",c:"b",go:"attack"}]
+  },
+  hide: {
+    step:3, end:"win", title:"Free",
+    text:["You see the stalker enter the code into the door. You slip out behind them and escape with no confrontation."]
+  },
+  attack: { step:3, title:"The fight", branch:true }
+};
+var have = {};
+var card = document.getElementById("card"), inv = document.getElementById("inv");
+var bars = document.querySelectorAll("#track span");
+
+function ending(kind, title, lines){
+  return {step:3, end:kind, title:title, text:lines};
+}
+function show(id){
+  var s = S[id];
+  if (s.branch) {
+    s = have.shovel
+      ? ending("win","You win",["You swing the shovel from the garden and knock the stalker unconscious.","You find the code tattooed on his wrist, type it in and escape."])
+      : ending("lose","You died",["You charge at the stalker with nothing in your hands. He overpowers you easily.","There’s no weapon, no code and no way out. You die in the maze."]);
+  }
+  if (s.item) have[s.item] = true;
+  card.className = "card " + (s.end || s.tone || "");
+  card.innerHTML = "";
+  var h = document.createElement("h2"); h.textContent = s.title; card.appendChild(h);
+  s.text.forEach(function(t){ var p = document.createElement("p"); p.textContent = t; card.appendChild(p); });
+  if (s.end) {
+    var r = document.createElement("p"); r.className = "result";
+    r.textContent = s.end === "win" ? "You escaped the maze." : "You died. Game over.";
+    card.appendChild(r);
+  }
+  var box = document.createElement("div"); box.className = "choices";
+  var list = s.choices || [{t:"Play again",c:"a",go:"start",reset:true},{t:"Back to home",c:"home",href:"index.html"}];
+  list.forEach(function(c){
+    if (c.href) {
+      var a = document.createElement("a"); a.className = "home"; a.href = c.href; a.textContent = c.t;
+      box.appendChild(a);
+      return;
+    }
+    var b = document.createElement("button"); b.className = c.c; b.textContent = c.t;
+    b.onclick = function(){ if (c.reset) have = {}; show(c.go); };
+    box.appendChild(b);
+  });
+  card.appendChild(box);
+  bars.forEach(function(el,i){ el.className = i < Math.max(1, s.step) ? "on" : ""; });
+  inv.textContent = have.shovel ? "Carrying: shovel and gardening tools" : "Carrying: nothing";
+  box.firstChild.focus({preventScroll:true});
+}
+show("start");
+</script>
+</body>
+</html>
